@@ -16,6 +16,25 @@
 // cut final-day variance. Funding on a small long sleeve is a second-order
 // cost next to the variance penalty.
 //
+// Risk controls (hard caps, enforced in code below, not just in the plan):
+//   - Total exposure cap 15% of equity: even if the phase plan or a stale
+//     state file asked for more, the sleeve can never grow past 15%. At
+//     gamma = 10 the marginal variance cost of a bigger sleeve outweighs
+//     its expected return long before leverage becomes interesting, and a
+//     15% notional cap keeps a violent BTC/ETH move a bad day rather than
+//     a ruin split (liquidation scores the -100 floor).
+//   - Single-order cap 6% of equity (the race allows 25%): one step can
+//     only move a symbol partway to its target, so a fat-fingered plan, a
+//     bad reference price or a sudden equity misread cannot put a quarter
+//     of the account on in one fill. It also forces the build to spread
+//     across steps, which is what gets the fill count past the minimum
+//     without concentrating entry timing in a single print.
+//   - Drawdown guard: if equity falls below 97% of the starting equity,
+//     every phase target is halved. Under MPPM a drawdown day is punished
+//     superlinearly, so after a loss the right response is to cut variance
+//     and protect the remaining score, not to size up to win it back; the
+//     guard makes that de-risking automatic instead of discretionary.
+//
 // Orders: POST /v1/orders, asset_class "crypto", symbols
 // BTC-PERP.HYPERLIQUID / ETH-PERP.HYPERLIQUID, type "market",
 // time_in_force "gtc", client_order_id "mf1.<commit8>.<n>" with a monotonic
